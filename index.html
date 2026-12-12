@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Turbo Skate Pro 🛹⚡</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; user-select: none; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #1e293b, #090d16 75%);
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      overflow-x: hidden;
+    }
+    .container {
+      width: 100%;
+      max-width: 740px;
+    }
+    .hud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid #334155;
+      padding: 10px 16px;
+      border-radius: 16px;
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+    .hud-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .pill {
+      background: #1e293b;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      border: 1px solid #475569;
+    }
+    .jogador-tag { color: #f472b6; }
+    .pontos { color: #38bdf8; }
+    .recorde { color: #facc15; }
+    .fase { color: #c084fc; }
+    .combo { color: #4ade80; }
+
+    .turbo-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid #334155;
+      padding: 7px 14px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .turbo-track {
+      flex: 1;
+      height: 10px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .turbo-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #facc15, #fb7185);
+      transition: width 0.1s linear;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 2px solid #38bdf8;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+    }
+    canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      touch-action: manipulation;
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.85);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      z-index: 5;
+    }
+    .overlay h1 {
+      margin: 0 0 8px;
+      font-size: 1.9rem;
+      color: #38bdf8;
+    }
+    .overlay p {
+      margin: 0 0 14px;
+      color: #cbd5e1;
+      max-width: 470px;
+      line-height: 1.45;
+      font-size: 0.95rem;
+    }
+    .input-nome {
+      width: 100%;
+      max-width: 280px;
+      padding: 11px 16px;
+      border-radius: 999px;
+      border: 2px solid #38bdf8;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 1rem;
+      font-weight: 700;
+      text-align: center;
+      outline: none;
+      margin-bottom: 14px;
+    }
+    .input-nome::placeholder {
+      color: #64748b;
+      font-weight: 500;
+    }
+    .final-score {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: #facc15;
+      margin-bottom: 8px;
+    }
+    .overlay-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 6px;
+    }
+
+    .controls {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+    }
+    button {
+      border: none;
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-size: 0.98rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.2s ease;
+      touch-action: manipulation;
+    }
+    button:active { transform: scale(0.96); }
+    .btn-primary {
+      background: #38bdf8;
+      color: #0f172a;
+      box-shadow: 0 6px 18px rgba(56, 189, 248, 0.35);
+    }
+    .btn-turbo {
+      background: #facc15;
+      color: #0f172a;
+      box-shadow: 0 6px 18px rgba(250, 204, 21, 0.3);
+    }
+    .btn-secondary {
+      background: #334155;
+      color: #f8fafc;
+      padding: 9px 13px;
+      font-size: 0.86rem;
+    }
+
+    .ranking-box {
+      margin-top: 14px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid #334155;
+      border-radius: 18px;
+      padding: 14px 18px;
+    }
+    .ranking-topo {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .ranking-topo h2 {
+      margin: 0;
+      font-size: 1.05rem;
+      color: #facc15;
+    }
+    .btn-limpar {
+      background: transparent;
+      border: 1px solid #475569;
+      color: #94a3b8;
+      padding: 5px 11px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .btn-limpar:hover {
+      color: #f8fafc;
+      border-color: #94a3b8;
+    }
+    .ranking-lista {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .ranking-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #1e293b;
+      padding: 9px 14px;
+      border-radius: 12px;
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+    .ranking-item.top1 { border: 1px solid #facc15; background: rgba(250, 204, 21, 0.12); }
+    .ranking-item.top2 { border: 1px solid #cbd5e1; }
+    .ranking-item.top3 { border: 1px solid #fb923c; }
+    .ranking-vazio {
+      color: #94a3b8;
+      font-size: 0.88rem;
+      text-align: center;
+      padding: 10px 0;
+    }
+    .dica {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 0.82rem;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="hud">
+      <div class="hud-group">
+        <div class="pill jogador-tag">Jogador: <span id="hud-jogador">---</span></div>
+        <div class="pill fase">Fase <span id="fase">1</span></div>
+        <div class="pill pontos">Pontos: <span id="pontos">0</span></div>
+        <div class="pill combo" id="combo-pill">Combo: x1</div>
+      </div>
+      <div class="hud-group">
+        <div class="pill recorde">Top 1: <span id="recorde">0</span></div>
+        <button class="btn-secondary" onclick="abrirTrocaNome()">👤 Nome</button>
+        <button class="btn-secondary" id="btn-pausa" onclick="alternarPausa()">⏸</button>
+        <button class="btn-secondary" id="btn-som" onclick="alternarSom()">🔊</button>
+      </div>
+    </div>
+
+    <div class="turbo-bar-wrap">
+      <span>⚡ TURBO:</span>
+      <div class="turbo-track">
+        <div class="turbo-fill" id="turbo-fill"></div>
+      </div>
+      <span id="turbo-pct">0%</span>
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas id="jogo" width="740" height="300"></canvas>
+
+      <div class="overlay" id="tela-inicio">
+        <h1>🛹 TURBO SKATE PRO</h1>
+        <p>Digite o nome do jogador para entrar no ranking, desvie dos obstáculos e pegue estrelas para fazer o maior ponto!</p>
+        <input
+          type="text"
+          id="input-jogador"
+          class="input-nome"
+          maxlength="18"
+          placeholder="Digite seu nome..."
+          autocomplete="off"
+        />
+        <button class="btn-primary" onclick="comecarJogo()">COMEÇAR A JOGAR 🚀</button>
+      </div>
+
+      <div class="overlay" id="tela-gameover" style="display: none;">
+        <h1>FIM DE JOGO! 💥</h1>
+        <div class="final-score" id="texto-final">Pontuação: 0</div>
+        <p id="texto-recorde-novo" style="color: #4ade80; font-weight: 700; display: none;">🏆 NOVO 1º LUGAR NO RANKING!</p>
+        <div class="overlay-btns">
+          <button class="btn-primary" onclick="comecarJogo()">JOGAR DE NOVO 🔄</button>
+          <button class="btn-secondary" onclick="abrirTrocaNome()">TROCAR JOGADOR 👤</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn-primary" onclick="pular()">PULAR (Espaço / W / Toque) ⬆️</button>
+      <button class="btn-turbo" id="btn-turbo" onclick="ativarTurbo()">TURBO (Shift / E) ⚡</button>
+    </div>
+
+    <div class="ranking-box">
+      <div class="ranking-topo">
+        <h2>🏆 RANKING DE PONTUAÇÃO</h2>
+        <button class="btn-limpar" onclick="limparRanking()">Limpar ranking</button>
+      </div>
+      <ul class="ranking-lista" id="ranking-lista"></ul>
+    </div>
+
+    <div class="dica">Pulo duplo no ar • O ranking salva as maiores pontuações neste navegador/dispositivo.</div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("jogo");
+    const ctx = canvas.getContext("2d");
+
+    const inputJogador = document.getElementById("input-jogador");
+    const hudJogador = document.getElementById("hud-jogador");
+    const pontosEl = document.getElementById("pontos");
+    const recordeEl = document.getElementById("recorde");
+    const faseEl = document.getElementById("fase");
+    const comboEl = document.getElementById("combo-pill");
+    const turboFill = document.getElementById("turbo-fill");
+    const turboPct = document.getElementById("turbo-pct");
+    const telaInicio = document.getElementById("tela-inicio");
+    const telaGameOver = document.getElementById("tela-gameover");
+    const textoFinal = document.getElementById("texto-final");
+    const textoRecordeNovo = document.getElementById("texto-recorde-novo");
+    const rankingLista = document.getElementById("ranking-lista");
+    const btnPausa = document.getElementById("btn-pausa");
+    const btnSom = document.getElementById("btn-som");
+
+    const CHAVE_RANKING = "turbo_skate_ranking_v1";
+    const CHAVE_ULTIMO_NOME = "turbo_skate_ultimo_nome_v1";
+
+    let nomeAtual = localStorage.getItem(CHAVE_ULTIMO_NOME) || "";
+    if (nomeAtual) {
+      inputJogador.value = nomeAtual;
+      hudJogador.textContent = nomeAtual;
+    }
+
+    function obterRanking() {
+      try {
+        const dados = JSON.parse(localStorage.getItem(CHAVE_RANKING) || "[]");
+        return Array.isArray(dados) ? dados : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function salvarRanking(lista) {
+      localStorage.setItem(CHAVE_RANKING, JSON.stringify(lista));
+    }
+
+    function renderizarRanking() {
+      const lista = obterRanking().sort((a, b) => b.pontos - a.pontos).slice(0, 5);
+      recordeEl.textContent = lista.length > 0 ? lista[0].pontos : 0;
+
+      if (lista.length === 0) {
+        rankingLista.innerHTML = '<li class="ranking-vazio">Nenhuma pontuação registrada ainda. Seja o primeiro a jogar!</li>';
+        return;
+      }
+
+      const medalhas = ["🥇", "🥈", "🥉"];
+      rankingLista.innerHTML = lista
+        .map((item, idx) => {
+          const topoClasse = idx === 0 ? "top1" : idx === 1 ? "top2" : idx === 2 ? "top3" : "";
+          const icone = medalhas[idx] || `#${idx + 1}`;
+          return `
+            <li class="ranking-item ${topoClasse}">
+              <span>${icone} ${escaparHtml(item.nome)} <small style="color:#94a3b8;font-weight:600;">(Fase ${item.fase})</small></span>
+              <span style="color:#38bdf8;">${item.pontos} pts</span>
+            </li>
+          `;
+        })
+        .join("");
+    }
+
+    function escaparHtml(texto) {
+      return texto
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function registrarPontuacao(nome, pts, fl) {
+      if (pts <= 0) return false;
+      const atual = obterRanking();
+      const recordeAnterior = atual.length > 0 ? Math.max(...atual.map((x) => x.pontos)) : 0;
+
+      atual.push({
+        nome,
+        pontos: pts,
+        fase: fl,
+        data: new Date().toLocaleDateString("pt-BR")
+      });
+
+      const ordenado = atual.sort((a, b) => b.pontos - a.pontos).slice(0, 10);
+      salvarRanking(ordenado);
+      renderizarRanking();
+      return pts > recordeAnterior;
+    }
+
+    function limparRanking() {
+      localStorage.removeItem(CHAVE_RANKING);
+      renderizarRanking();
+    }
+
+    function abrirTrocaNome() {
+      if (estado === "jogando") {
+        estado = "pausado";
+        btnPausa.textContent = "▶";
+      }
+      telaGameOver.style.display = "none";
+      telaInicio.style.display = "flex";
+      inputJogador.focus();
+    }
+
+    const chaoY = 250;
+    const temasFase = [
+      { ceuTopo: "#090d16", ceuBaixo: "#1e293b", chao: "#334155", linha: "#38bdf8" },
+      { ceuTopo: "#1e1b4b", ceuBaixo: "#4c1d95", chao: "#312e81", linha: "#f472b6" },
+      { ceuTopo: "#042f2e", ceuBaixo: "#115e59", chao: "#134e4a", linha: "#34d399" },
+      { ceuTopo: "#450a0a", ceuBaixo: "#991b1b", chao: "#7f1d1d", linha: "#facc15" }
+    ];
+
+    let somAtivo = true;
+    let audioCtx = null;
+
+    function tocarSom(freq, duracao = 0.09, tipo = "sine") {
+      if (!somAtivo) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = tipo;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duracao);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duracao);
+      } catch (e) {}
+    }
+
+    function alternarSom() {
+      somAtivo = !somAtivo;
+      btnSom.textContent = somAtivo ? "🔊" : "🔇";
+    }
+
+    let estado = "menu";
+    let jogador, obstaculos, estrelas, particulas, pontos, combo, fase, turboCarga, turboAtivoTimer, velocidadeBase, frame, proximoSpawn;
+
+    function resetarDados() {
+      jogador = {
+        x: 84,
+        y: chaoY - 46,
+        largura: 38,
+        altura: 46,
+        vy: 0,
+        gravidade: 0.74,
+        forcaPulo: -13.6,
+        pulosRestantes: 2
+      };
+      obstaculos = [];
+      estrelas = [];
+      particulas = [];
+      pontos = 0;
+      combo = 1;
+      fase = 1;
+      turboCarga = 0;
+      turboAtivoTimer = 0;
+      velocidadeBase = 6.2;
+      frame = 0;
+      proximoSpawn = 65;
+
+      pontosEl.textContent = "0";
+      faseEl.textContent = "1";
+      comboEl.textContent = "Combo: x1";
+      atualizarBarraTurbo();
+      textoRecordeNovo.style.display = "none";
+      btnPausa.textContent = "⏸";
+    }
+
+    function atualizarBarraTurbo() {
+      const pct = Math.min(100, Math.round(turboCarga));
+      turboFill.style.width = pct + "%";
+      turboPct.textContent = turboAtivoTimer > 0 ? "ATIVO!" : pct + "%";
+    }
+
+    function comecarJogo() {
+      const digitado = inputJogador.value.trim();
+      nomeAtual = digitado || "Jogador 1";
+      inputJogador.value = nomeAtual;
+      localStorage.setItem(CHAVE_ULTIMO_NOME, nomeAtual);
+      hudJogador.textContent = nomeAtual;
+
+      resetarDados();
+      estado = "jogando";
+      telaInicio.style.display = "none";
+      telaGameOver.style.display = "none";
+      tocarSom(520, 0.12, "triangle");
+      requestAnimationFrame(loop);
+    }
+
+    function alternarPausa() {
+      if (estado === "jogando") {
+        estado = "pausado";
+        btnPausa.textContent = "▶";
+      } else if (estado === "pausado") {
+        estado = "jogando";
+        btnPausa.textContent = "⏸";
+        requestAnimationFrame(loop);
+      }
+    }
+
+    function criarParticulas(x, y, cor, qtd = 10) {
+      for (let i = 0; i < qtd; i++) {
+        particulas.push({
+          x,
+          y,
+          vx: (Math.random() - 0.5) * 7,
+          vy: (Math.random() - 0.5) * 7,
+          vida: 26,
+          cor
+        });
+      }
+    }
+
+    function pular() {
+      if (estado === "gameover") {
+        comecarJogo();
+        return;
+      }
+      if (estado !== "jogando") return;
+
+      if (jogador.pulosRestantes > 0) {
+        jogador.vy = jogador.forcaPulo;
+        jogador.pulosRestantes--;
+        tocarSom(jogador.pulosRestantes === 1 ? 420 : 620, 0.08, "sine");
+        criarParticulas(jogador.x + 18, jogador.y + 42, "#38bdf8", 8);
+      }
+    }
+
+    function ativarTurbo() {
+      if (estado !== "jogando") return;
+      if (turboCarga >= 100 && turboAtivoTimer <= 0) {
+        turboAtivoTimer = 180;
+        turboCarga = 0;
+        tocarSom(780, 0.22, "sawtooth");
+        criarParticulas(jogador.x + 18, jogador.y + 24, "#facc15", 20);
+        atualizarBarraTurbo();
+      }
+    }
+
+    inputJogador.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        comecarJogo();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (document.activeElement === inputJogador) return;
+      if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
+        e.preventDefault();
+        pular();
+      } else if (e.code === "ShiftLeft" || e.code === "ShiftRight" || e.code === "KeyE") {
+        e.preventDefault();
+        ativarTurbo();
+      } else if (e.code === "KeyP") {
+        alternarPausa();
+      }
+    });
+
+    canvas.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      pular();
+    });
+
+    function gerarElementos() {
+      if (frame >= proximoSpawn) {
+        const sorteio = Math.random();
+        if (sorteio < 0.55) {
+          obstaculos.push({
+            x: canvas.width + 24,
+            y: chaoY - 34,
+            largura: 28,
+            altura: 34,
+            cor: "#fb7185"
+          });
+        } else if (sorteio < 0.82) {
+          obstaculos.push({
+            x: canvas.width + 24,
+            y: chaoY - 48,
+            largura: 44,
+            altura: 48,
+            cor: "#f97316"
+          });
+        } else {
+          obstaculos.push({
+            x: canvas.width + 24,
+            y: chaoY - 62,
+            largura: 30,
+            altura: 62,
+            cor: "#e11d48"
+          });
+        }
+
+        if (Math.random() < 0.78) {
+          estrelas.push({
+            x: canvas.width + 100,
+            y: chaoY - (75 + Math.random() * 85),
+            raio: 11
+          });
+        }
+
+        const reducao = Math.min(34, (fase - 1) * 7 + Math.floor(pontos / 120));
+        const minGap = Math.max(42, 82 - reducao);
+        proximoSpawn = frame + minGap + Math.floor(Math.random() * 34);
+      }
+    }
+
+    function colidiu(a, b) {
+      const m = 6;
+      return (
+        a.x + m < b.x + b.largura - m &&
+        a.x + a.largura - m > b.x + m &&
+        a.y + m < b.y + b.altura - m &&
+        a.y + a.altura - m > b.y + m
+      );
+    }
+
+    function finalizarJogo() {
+      estado = "gameover";
+      tocarSom(170, 0.28, "sawtooth");
+      criarParticulas(jogador.x + 18, jogador.y + 22, "#fb7185", 26);
+
+      const bateuRecorde = registrarPontuacao(nomeAtual, pontos, fase);
+      if (bateuRecorde) {
+        textoRecordeNovo.style.display = "block";
+      }
+
+      textoFinal.textContent = `${nomeAtual}: ${pontos} pts • Fase ${fase}`;
+      telaGameOver.style.display = "flex";
+    }
+
+    function atualizar() {
+      frame++;
+      velocidadeBase += 0.0017;
+
+      const novaFase = Math.min(4, 1 + Math.floor(pontos / 200));
+      if (novaFase !== fase) {
+        fase = novaFase;
+        faseEl.textContent = fase;
+        tocarSom(660, 0.16, "triangle");
+      }
+
+      if (turboAtivoTimer > 0) {
+        turboAtivoTimer--;
+        if (turboAtivoTimer === 0) atualizarBarraTurbo();
+      } else {
+        turboCarga = Math.min(100, turboCarga + 0.09);
+        if (frame % 3 === 0) atualizarBarraTurbo();
+      }
+
+      const velAtual = turboAtivoTimer > 0 ? velocidadeBase * 1.45 : velocidadeBase;
+
+      jogador.vy += jogador.gravidade;
+      jogador.y += jogador.vy;
+      if (jogador.y >= chaoY - jogador.altura) {
+        jogador.y = chaoY - jogador.altura;
+        jogador.vy = 0;
+        jogador.pulosRestantes = 2;
+      }
+
+      gerarElementos();
+
+      for (let i = obstaculos.length - 1; i >= 0; i--) {
+        const obs = obstaculos[i];
+        obs.x -= velAtual;
+
+        if (colidiu(jogador, obs)) {
+          if (turboAtivoTimer > 0) {
+            pontos += 15 * combo;
+            pontosEl.textContent = pontos;
+            criarParticulas(obs.x + obs.largura / 2, obs.y + obs.altura / 2, "#facc15", 14);
+            tocarSom(880, 0.07, "square");
+            obstaculos.splice(i, 1);
+            continue;
+          } else {
+            finalizarJogo();
+            return;
+          }
+        }
+
+        if (obs.x + obs.largura < 0) {
+          obstaculos.splice(i, 1);
+          pontos += 10 * combo;
+          pontosEl.textContent = pontos;
+          turboCarga = Math.min(100, turboCarga + 6);
+          atualizarBarraTurbo();
+        }
+      }
+
+      for (let i = estrelas.length - 1; i >= 0; i--) {
+        const est = estrelas[i];
+        est.x -= velAtual;
+
+        const caixa = {
+          x: est.x - est.raio,
+          y: est.y - est.raio,
+          largura: est.raio * 2,
+          altura: est.raio * 2
+        };
+
+        if (colidiu(jogador, caixa)) {
+          combo = Math.min(5, combo + 1);
+          comboEl.textContent = `Combo: x${combo}`;
+          pontos += 25 * combo;
+          pontosEl.textContent = pontos;
+          turboCarga = Math.min(100, turboCarga + 14);
+          atualizarBarraTurbo();
+          tocarSom(740 + combo * 70, 0.09, "sine");
+          criarParticulas(est.x, est.y, "#facc15", 14);
+          estrelas.splice(i, 1);
+          continue;
+        }
+
+        if (est.x + est.raio < 0) {
+          combo = 1;
+          comboEl.textContent = "Combo: x1";
+          estrelas.splice(i, 1);
+        }
+      }
+
+      for (let i = particulas.length - 1; i >= 0; i--) {
+        const p = particulas[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vida--;
+        if (p.vida <= 0) particulas.splice(i, 1);
+      }
+    }
+
+    function desenhar() {
+      const tema = temasFase[(fase - 1) % temasFase.length];
+      const grad = ctx.createLinearGradient(0, 0, 0, chaoY);
+      grad.addColorStop(0, tema.ceuTopo);
+      grad.addColorStop(1, tema.ceuBaixo);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "rgba(255,255,255,0.28)";
+      for (let i = 0; i < 24; i++) {
+        const sx = ((i * 89 - frame * 0.65) % canvas.width + canvas.width) % canvas.width;
+        const sy = 18 + (i * 29) % 155;
+        ctx.fillRect(sx, sy, 2, 2);
+      }
+
+      ctx.fillStyle = tema.chao;
+      ctx.fillRect(0, chaoY, canvas.width, canvas.height - chaoY);
+      ctx.fillStyle = turboAtivoTimer > 0 ? "#facc15" : tema.linha;
+      ctx.fillRect(0, chaoY, canvas.width, 3);
+
+      if (turboAtivoTimer > 0) {
+        ctx.save();
+        ctx.strokeStyle = "#facc15";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(jogador.x + 19, jogador.y + 23, 30, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.roundRect(jogador.x + 7, jogador.y, 24, 31, 8);
+      ctx.fill();
+
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(jogador.x + 11, jogador.y + 4, 22, 6);
+
+      ctx.fillStyle = "#f43f5e";
+      ctx.beginPath();
+      ctx.roundRect(jogador.x, jogador.y + 33, 38, 6, 3);
+      ctx.fill();
+
+      ctx.fillStyle = "#e2e8f0";
+      ctx.beginPath();
+      ctx.arc(jogador.x + 9, jogador.y + 42, 4, 0, Math.PI * 2);
+      ctx.arc(jogador.x + 29, jogador.y + 42, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      obstaculos.forEach((obs) => {
+        ctx.fillStyle = obs.cor;
+        ctx.beginPath();
+        ctx.roundRect(obs.x, obs.y, obs.largura, obs.altura, 6);
+        ctx.fill();
+      });
+
+      estrelas.forEach((est) => {
+        ctx.fillStyle = "#facc15";
+        ctx.beginPath();
+        ctx.arc(est.x, est.y, est.raio, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fef9c3";
+        ctx.beginPath();
+        ctx.arc(est.x - 3, est.y - 3, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      particulas.forEach((p) => {
+        ctx.fillStyle = p.cor;
+        ctx.globalAlpha = Math.max(0, p.vida / 26);
+        ctx.fillRect(p.x, p.y, 4, 4);
+        ctx.globalAlpha = 1;
+      });
+
+      if (estado === "pausado") {
+        ctx.fillStyle = "rgba(2, 6, 23, 0.65)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "bold 28px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("JOGO PAUSADO ⏸", canvas.width / 2, canvas.height / 2);
+      }
+    }
+
+    function loop() {
+      if (estado === "jogando") {
+        atualizar();
+        desenhar();
+        requestAnimationFrame(loop);
+      } else {
+        desenhar();
+      }
+    }
+
+    renderizarRanking();
+    resetarDados();
+    desenhar();
+  </script>
+</body>
+</html>
